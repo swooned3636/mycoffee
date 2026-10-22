@@ -1,0 +1,262 @@
+package com.mycoffee.app.ui.home
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.Replay
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.mycoffee.app.data.*
+import com.mycoffee.app.ui.*
+import com.mycoffee.app.ui.brews.ActionItem
+import com.mycoffee.app.ui.brews.BrewCard
+import com.mycoffee.app.ui.brews.CardAction
+import com.mycoffee.app.ui.theme.Brand
+import kotlinx.coroutines.launch
+
+@Composable
+fun HomeScreen(
+    onOpenBean: (Long) -> Unit,
+    onEditBean: (Long) -> Unit,
+    onNewBean: () -> Unit,
+    onOpenBrew: (Long) -> Unit,
+    onNewBrew: (beanId: Long?) -> Unit,
+    onCopyBrew: (Long) -> Unit,
+) {
+    val db = appDb()
+    val scope = rememberCoroutineScope()
+    val beans by rememberFlowState(emptyList()) { db.beanDao().observeAll() }
+    val brews by rememberFlowState(emptyList()) { db.brewDao().observeAll() }
+    val usage by rememberFlowState(emptyList()) { db.brewDao().observeUsage() }
+    val methods by rememberFlowState(emptyList()) { db.methodDao().observeAll() }
+
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var searching by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var showArchived by rememberSaveable { mutableStateOf(false) }
+    var beanToDelete by remember { mutableStateOf<Bean?>(null) }
+    var brewToDelete by remember { mutableStateOf<Brew?>(null) }
+
+    val methodsById = remember(methods) { methods.associateBy { it.id } }
+    val usedByBean = remember(usage) { usage.associate { it.beanId to it.used } }
+    val ratingByBean = remember(brews) {
+        brews.mapNotNull { b -> b.brew.beanId?.takeIf { b.brew.rating > 0 }?.let { it to b.brew.rating } }
+            .groupBy({ it.first }, { it.second })
+            .mapValues { (_, ratings) -> ratings.average() }
+    }
+    val q = query.trim()
+
+    BrandScaffold(
+        header = {
+            BrandHeader(
+                title = "Accueil",
+                large = true,
+                titleContent = if (searching) { { SearchField(query) { query = it } } } else null,
+                actions = {
+                    if (tab == 0) {
+                        IconButton(onClick = { showArchived = !showArchived }) {
+                            Icon(
+                                if (showArchived) Icons.Filled.Inventory2 else Icons.Outlined.Inventory2,
+                                "Afficher les sacs archivés",
+                            )
+                        }
+                    }
+                    IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
+                        Icon(if (searching) Icons.Filled.Close else Icons.Filled.Search, "Rechercher")
+                    }
+                },
+                bottom = { SegmentedTabs(listOf("Grains", "Shots"), tab) { tab = it } },
+            )
+        },
+        fab = { BrandFab(onClick = { if (tab == 0) onNewBean() else onNewBrew(null) }, "Ajouter") },
+    ) { padding ->
+        if (tab == 0) {
+            val visible = beans.filter { (showArchived || !it.archived) && (q.isEmpty() || it.matches(q)) }
+            val groups = visible.groupBy { it.roaster.ifBlank { "Torréfacteur inconnu" } }.toSortedMap(String.CASE_INSENSITIVE_ORDER)
+            LazyColumn(
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+                contentPadding = PaddingValues(top = 4.dp, bottom = 96.dp),
+            ) {
+                if (visible.isEmpty()) {
+                    item { EmptyState(if (beans.isEmpty()) "Aucun grain. Ajoute ton premier sac avec +." else "Aucun résultat.") }
+                }
+                groups.forEach { (roaster, list) ->
+                    item(key = "h_$roaster") {
+                        Text(
+                            roaster,
+                            Modifier.padding(start = 20.dp, top = 16.dp, bottom = 10.dp),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
+                    item(key = "r_$roaster") {
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            items(list, key = { it.id }) { bean ->
+                                BeanCard(
+                                    bean = bean,
+                                    usedG = usedByBean[bean.id] ?: 0.0,
+                                    avgRating = ratingByBean[bean.id],
+                                    onClick = { onOpenBean(bean.id) },
+                                    actions = listOf(
+                                        CardAction("Nouveau shot", Icons.Filled.Add) { onNewBrew(bean.id) },
+                                        CardAction("Modifier", Icons.Outlined.Edit) { onEditBean(bean.id) },
+                                        CardAction(if (bean.archived) "Désarchiver" else "Archiver", Icons.Outlined.Inventory2) {
+                                            scope.launch { db.beanDao().upsert(bean.copy(archived = !bean.archived)) }
+                                        },
+                                        CardAction("Supprimer", Icons.Outlined.Delete, danger = true) { beanToDelete = bean },
+                                    ),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            val visible = if (q.isEmpty()) brews else brews.filter { it.matches(q) }
+            LazyColumn(
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (visible.isEmpty()) {
+                    item { EmptyState(if (brews.isEmpty()) "Aucun shot pour l'instant. Appuie sur + pour commencer." else "Aucun résultat.") }
+                }
+                items(visible, key = { it.brew.id }) { item ->
+                    BrewCard(
+                        item = item,
+                        method = item.brew.methodId?.let(methodsById::get),
+                        onClick = { onOpenBrew(item.brew.id) },
+                        actions = listOf(
+                            CardAction("Refaire ce shot", Icons.Outlined.Replay) { onCopyBrew(item.brew.id) },
+                            CardAction("Supprimer", Icons.Outlined.Delete, danger = true) { brewToDelete = item.brew },
+                        ),
+                    )
+                }
+            }
+        }
+    }
+
+    beanToDelete?.let { bean ->
+        ConfirmDeleteDialog(
+            what = "« ${bean.name} »",
+            onConfirm = { beanToDelete = null; scope.launch { db.beanDao().delete(bean) } },
+            onDismiss = { beanToDelete = null },
+        )
+    }
+    brewToDelete?.let { brew ->
+        ConfirmDeleteDialog(
+            what = "ce shot",
+            onConfirm = { brewToDelete = null; scope.launch { db.brewDao().delete(brew) } },
+            onDismiss = { brewToDelete = null },
+        )
+    }
+}
+
+@Composable
+private fun SearchField(value: String, onChange: (String) -> Unit) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Filled.Search, null, tint = Color.White.copy(alpha = 0.8f))
+        Spacer(Modifier.width(12.dp))
+        Box {
+            if (value.isEmpty()) {
+                Text("Rechercher grains et brews", style = MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = 0.6f))
+            }
+            BasicTextField(
+                value = value,
+                onValueChange = onChange,
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = Color.White),
+                cursorBrush = SolidColor(Color.White),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(focus),
+            )
+        }
+    }
+}
+
+/** Bean card for the horizontal roaster rows, styled like a product sheet. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun BeanCard(bean: Bean, usedG: Double, avgRating: Double?, onClick: () -> Unit, actions: List<CardAction>) {
+    var menu by remember { mutableStateOf(false) }
+    Box {
+        Column(
+            Modifier
+                .width(272.dp)
+                .clip(CardShape)
+                .background(Brand.Card)
+                .combinedClickable(onClick = onClick, onLongClick = { menu = true })
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp),
+        ) {
+            Row {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text(
+                        bean.name + if (bean.archived) " (archivé)" else "",
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    LabeledValue("Pays d'origine", bean.origin())
+                }
+                bean.photos.firstOrNull()?.let { PhotoThumb(it, 52.dp, Modifier.padding(start = 8.dp)) }
+            }
+            LabeledValue("Variétés", bean.varietal)
+            LabeledValue("Process", bean.process + if (bean.decaf) " · décaféiné" else "")
+            LabeledValue("Profil aromatique", bean.flavorNotes)
+            Row {
+                LabeledValue("Torréfaction", bean.roastLevel?.label, Modifier.weight(1f))
+                LabeledValue("Prix", bean.pricePerGram(), Modifier.weight(1f))
+            }
+            Row {
+                LabeledValue("Torréfié", bean.roastDate?.let { "il y a ${it.daysAgo()} j" }, Modifier.weight(1f))
+                LabeledValue(
+                    "Restant",
+                    bean.weightG?.let { "${(it - usedG).coerceAtLeast(0.0).fmt(0)} g" },
+                    Modifier.weight(1f),
+                )
+            }
+            bean.targetLabel()?.let { LabeledValue("Recette cible", it) }
+            LabeledValue("Note moyenne", avgRating?.let { "${it.fmt()}/10" })
+        }
+        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = Brand.Card) {
+            actions.forEach { action -> ActionItem(action) { menu = false } }
+        }
+    }
+}
