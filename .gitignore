@@ -8,3 +8,11 @@
 /captures/
 .externalNativeBuild/
 .cxx/
+.kotlin/
+
+# Builds et clés de signature : ne jamais publier
+*.apk
+*.aab
+/app/release/
+*.jks
+*.keystore
