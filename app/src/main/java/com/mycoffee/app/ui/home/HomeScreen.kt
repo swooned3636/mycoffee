@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.automirrored.outlined.CompareArrows
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Inventory2
@@ -49,6 +50,7 @@ fun HomeScreen(
     onOpenBrew: (Long) -> Unit,
     onNewBrew: (beanId: Long?) -> Unit,
     onCopyBrew: (Long) -> Unit,
+    onCompareProfiles: () -> Unit,
 ) {
     val db = appDb()
     val scope = rememberCoroutineScope()
@@ -86,6 +88,10 @@ fun HomeScreen(
                                 if (showArchived) Icons.Filled.Inventory2 else Icons.Outlined.Inventory2,
                                 "Afficher les sacs archivés",
                             )
+                        }
+                    } else if (!searching) {
+                        IconButton(onClick = onCompareProfiles) {
+                            Icon(Icons.AutoMirrored.Outlined.CompareArrows, "Comparer les profils de pression")
                         }
                     }
                     IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {

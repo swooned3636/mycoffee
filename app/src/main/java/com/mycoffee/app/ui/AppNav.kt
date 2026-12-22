@@ -30,6 +30,7 @@ import com.mycoffee.app.ui.beans.BeanDetailScreen
 import com.mycoffee.app.ui.beans.BeanEditScreen
 import com.mycoffee.app.ui.brews.BrewDetailScreen
 import com.mycoffee.app.ui.brews.BrewEditScreen
+import com.mycoffee.app.ui.brews.ProfileCompareScreen
 import com.mycoffee.app.ui.equipment.EquipmentEditScreen
 import com.mycoffee.app.ui.equipment.EquipmentListScreen
 import com.mycoffee.app.ui.home.HomeScreen
@@ -43,6 +44,7 @@ private object Routes {
     const val BEAN_EDIT = "bean_edit?id={id}"
     const val BREW_DETAIL = "brew/{id}"
     const val BREW_EDIT = "brew_edit?id={id}&copyFrom={copyFrom}&beanId={beanId}"
+    const val PROFILE_COMPARE = "profile_compare"
     const val EQUIPMENT_EDIT = "equipment_edit?id={id}"
 
     fun beanDetail(id: Long) = "bean/$id"
@@ -119,8 +121,10 @@ fun AppNav() {
                     onOpenBrew = { nav.navigate(Routes.brewDetail(it)) },
                     onNewBrew = { nav.navigate(Routes.brewEdit(beanId = it)) },
                     onCopyBrew = { nav.navigate(Routes.brewEdit(copyFrom = it)) },
+                    onCompareProfiles = { nav.navigate(Routes.PROFILE_COMPARE) },
                 )
             }
+            composable(Routes.PROFILE_COMPARE) { ProfileCompareScreen(onBack = { nav.popBackStack() }) }
             composable(Routes.BEAN_DETAIL, listOf(longArg("id"))) { entry ->
                 val id = entry.optLong("id") ?: return@composable
                 BeanDetailScreen(
