@@ -50,6 +50,7 @@ Stack : Kotlin · Jetpack Compose (Material 3) · Room · Navigation Compose. 10
 - Photos (grains + shots), sauvegarde .zip avec photos
 - Mode sombre (Système / Clair / Sombre)
 - Scan d'étiquette (ML Kit hors ligne + analyseur testé)
+- Comparateur de profils de pression (moyennes de 2 profils côte à côte, filtre par café)
 
 ## Idées restantes
 - Assistant de réglage (dial-in), minuteur de shot plein écran, stats & graphiques, alertes fraîcheur/stock,
