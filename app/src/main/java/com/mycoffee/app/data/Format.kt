@@ -2,6 +2,8 @@ package com.mycoffee.app.data
 
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
@@ -82,11 +84,19 @@ fun String.parseTime(): Int? {
 
 private val dateTimeFormatter = DateTimeFormatter.ofPattern("d MMM yyyy · HH:mm", Locale.FRENCH)
 private val dateFormatter = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.FRENCH)
+private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.FRENCH)
 
 fun Long.formatDateTime(): String =
     Instant.ofEpochMilli(this).atZone(ZoneId.systemDefault()).format(dateTimeFormatter)
 
+/** Local date and time of an epoch in milliseconds, and back. */
+fun Long.toLocalDateTime(): LocalDateTime = Instant.ofEpochMilli(this).atZone(ZoneId.systemDefault()).toLocalDateTime()
+
+fun LocalDateTime.toEpochMillis(): Long = atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+
 fun LocalDate.format(): String = format(dateFormatter)
+
+fun LocalTime.format(): String = format(timeFormatter)
 
 fun LocalDate.daysAgo(): Long = ChronoUnit.DAYS.between(this, LocalDate.now())
 
