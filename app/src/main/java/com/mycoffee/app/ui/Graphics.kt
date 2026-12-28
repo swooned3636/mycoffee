@@ -21,6 +21,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
@@ -280,7 +282,8 @@ fun RadarChart(values: List<Int>, modifier: Modifier, labels: List<String>? = nu
     val measurer = rememberTextMeasurer()
     val labelStyle = MaterialTheme.typography.bodySmall.copy(color = Brand.Text)
     val colors = LocalBrand.current
-    Canvas(modifier) {
+    val description = labels?.withIndex()?.joinToString { (i, label) -> "$label ${values[i]} sur $max" }
+    Canvas(if (description != null) modifier.semantics { contentDescription = description } else modifier) {
         val pad = if (labels != null) 40.dp.toPx() else 2.dp.toPx()
         val r = min(size.width, size.height) / 2 - pad
         val tips = drawRadarShape(values, r, 1.dp.toPx(), 1.5.dp.toPx(), colors, max)

@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -26,7 +27,9 @@ fun ShotTimer(target: Bean?, onCancel: () -> Unit, onStop: (preinfusionSec: Int?
     fun elapsed() = ((SystemClock.elapsedRealtime() - start) / 1000).toInt()
     var seconds by remember { mutableIntStateOf(elapsed()) }
     var preinfusion by rememberSaveable { mutableStateOf<Int?>(null) }
+    val focusManager = LocalFocusManager.current
     LaunchedEffect(Unit) {
+        focusManager.clearFocus() // closes the form's keyboard, which would cover half the timer
         while (true) {
             seconds = elapsed()
             delay(100)

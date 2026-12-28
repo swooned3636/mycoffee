@@ -402,7 +402,7 @@ private fun DeltaChip(label: String, text: String, ok: Boolean, empty: Boolean, 
             .padding(horizontal = 10.dp, vertical = 6.dp),
     ) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = Brand.Label)
-        Text(text, style = MaterialTheme.typography.labelLarge, color = color, maxLines = 1)
+        Text(text, style = MaterialTheme.typography.labelLarge, color = Brand.Text, maxLines = 1)
     }
 }
 

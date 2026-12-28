@@ -30,6 +30,7 @@ import com.mycoffee.app.R
 @Immutable
 data class BrandColors(
     val terracotta: Color,
+    val onTerracotta: Color,
     val terracottaDark: Color,
     val header: Color,
     val pill: Color,
@@ -45,20 +46,22 @@ data class BrandColors(
 /** Light palette; also used for PDFs and shared images whatever the app theme. */
 val LightBrand = BrandColors(
     terracotta = Color(0xFFA65F42),
+    onTerracotta = Color.White,
     terracottaDark = Color(0xFF5E2F1D),
     header = Color(0xFFA65F42),
     pill = Color.White,
-    tabUnselected = Color(0xFF5E2F1D),
+    tabUnselected = Color.White,
     background = Color(0xFFEDEDF0),
     card = Color.White,
     text = Color(0xFF1C1C1E),
-    label = Color(0xFF8A8A8E),
+    label = Color(0xFF666669),
     line = Color(0xFF3A3A3C),
-    danger = Color(0xFFD9443A),
+    danger = Color(0xFFD03A30),
 )
 
 val DarkBrand = BrandColors(
     terracotta = Color(0xFFD48C6D),
+    onTerracotta = Color(0xFF151312),
     terracottaDark = Color(0xFFF0C7B4),
     header = Color(0xFF7A4330),
     pill = Color(0xFF2B2624),
@@ -66,7 +69,7 @@ val DarkBrand = BrandColors(
     background = Color(0xFF151312),
     card = Color(0xFF252120),
     text = Color(0xFFF2EEEB),
-    label = Color(0xFFA0988F),
+    label = Color(0xFFABA39A),
     line = Color(0xFFB8AFA9),
     danger = Color(0xFFFF6B5E),
 )
@@ -76,6 +79,7 @@ val LocalBrand = staticCompositionLocalOf { LightBrand }
 /** Theme-aware brand colors, read from [LocalBrand]. */
 object Brand {
     val Terracotta: Color @Composable @ReadOnlyComposable get() = LocalBrand.current.terracotta
+    val OnTerracotta: Color @Composable @ReadOnlyComposable get() = LocalBrand.current.onTerracotta
     val TerracottaDark: Color @Composable @ReadOnlyComposable get() = LocalBrand.current.terracottaDark
     val Header: Color @Composable @ReadOnlyComposable get() = LocalBrand.current.header
     val Pill: Color @Composable @ReadOnlyComposable get() = LocalBrand.current.pill
@@ -145,9 +149,9 @@ private val AppTypography = Typography(
 
 private fun BrandColors.scheme(dark: Boolean) = (if (dark) darkColorScheme() else lightColorScheme()).copy(
     primary = terracotta,
-    onPrimary = Color.White,
+    onPrimary = onTerracotta,
     primaryContainer = terracotta,
-    onPrimaryContainer = Color.White,
+    onPrimaryContainer = onTerracotta,
     secondary = terracottaDark,
     secondaryContainer = if (dark) Color(0xFF3A2C26) else Color(0xFFF3E4DD),
     onSecondaryContainer = terracottaDark,

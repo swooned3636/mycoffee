@@ -10,6 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -31,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -47,7 +49,7 @@ fun PhotoThumb(name: String, size: Dp, modifier: Modifier = Modifier, onClick: (
     val context = LocalContext.current
     AsyncImage(
         model = Photos.file(context, name),
-        contentDescription = null,
+        contentDescription = if (onClick != null) "Agrandir la photo" else null,
         contentScale = ContentScale.Crop,
         modifier = modifier
             .size(size)
@@ -80,19 +82,27 @@ fun PhotoEditor(photos: List<String>, onAdd: (String) -> Unit, onRemove: (String
     }
 
     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        items(photos, key = { it }) { name ->
+        itemsIndexed(photos, key = { _, name -> name }, contentType = { _, _ -> "photo" }) { i, name ->
             Box {
-                PhotoThumb(name, 96.dp, onClick = { viewing = photos.indexOf(name) })
+                PhotoThumb(name, 96.dp, onClick = { viewing = i })
                 Box(
                     Modifier
                         .align(Alignment.TopEnd)
-                        .padding(4.dp)
-                        .size(24.dp)
-                        .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.55f))
-                        .clickable { onRemove(name) },
-                    contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Filled.Close, "Retirer", Modifier.size(16.dp), tint = Color.White) }
+                        .size(48.dp)
+                        .clickable(role = Role.Button) { onRemove(name) }
+                        .padding(4.dp),
+                    contentAlignment = Alignment.TopEnd,
+                ) {
+                    Icon(
+                        Icons.Filled.Close,
+                        "Retirer la photo",
+                        Modifier
+                            .size(24.dp)
+                            .background(Color.Black.copy(alpha = 0.55f), CircleShape)
+                            .padding(4.dp),
+                        tint = Color.White,
+                    )
+                }
             }
         }
         item {
@@ -134,7 +144,7 @@ fun PhotoGallery(photos: List<String>, size: Dp = 140.dp) {
     if (photos.isEmpty()) return
     var viewing by remember { mutableStateOf<Int?>(null) }
     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        items(photos.size) { i -> PhotoThumb(photos[i], size, onClick = { viewing = i }) }
+        itemsIndexed(photos, key = { _, name -> name }) { i, name -> PhotoThumb(name, size, onClick = { viewing = i }) }
     }
     viewing?.let { PhotoViewer(photos, it) { viewing = null } }
 }
@@ -152,7 +162,7 @@ fun PhotoViewer(photos: List<String>, start: Int, onClose: () -> Unit) {
             HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
                 AsyncImage(
                     model = Photos.file(context, photos[page]),
-                    contentDescription = null,
+                    contentDescription = "Photo ${page + 1} sur ${photos.size}",
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxSize(),
                 )

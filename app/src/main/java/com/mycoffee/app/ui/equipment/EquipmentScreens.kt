@@ -60,8 +60,8 @@ fun EquipmentListScreen(onOpen: (Long) -> Unit, onNew: () -> Unit) {
                 }
             }
             grouped.forEach { (type, list) ->
-                item(key = type.name) { SectionTitle(type.label) }
-                items(list, key = { it.id }) { item ->
+                item(key = type.name, contentType = "header") { SectionTitle(type.label) }
+                items(list, key = { it.id }, contentType = { "equipment" }) { item ->
                     WhiteCard(onClick = { onOpen(item.id) }) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(item.type.icon(), null, Modifier.size(34.dp), tint = Brand.Text)

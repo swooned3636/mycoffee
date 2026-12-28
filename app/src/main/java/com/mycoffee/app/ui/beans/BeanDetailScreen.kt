@@ -143,7 +143,7 @@ fun BeanDetailScreen(
                 }
                 else -> {
                     if (brews.isEmpty()) item { EmptyState("Aucun shot avec ce café.") }
-                    items(brews, key = { it.brew.id }) { item ->
+                    items(brews, key = { it.brew.id }, contentType = { "brew" }) { item ->
                         BrewCard(
                             item = item,
                             method = item.brew.methodId?.let(methodsById::get),

@@ -35,6 +35,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mycoffee.app.data.*
@@ -100,7 +102,10 @@ fun HomeScreen(
                         }
                     }
                     IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
-                        Icon(if (searching) Icons.Filled.Close else Icons.Filled.Search, "Rechercher")
+                        Icon(
+                            if (searching) Icons.Filled.Close else Icons.Filled.Search,
+                            if (searching) "Fermer la recherche" else "Rechercher",
+                        )
                     }
                 },
                 bottom = { SegmentedTabs(listOf("Grains", "Shots", "À essayer"), tab) { tab = it } },
@@ -110,13 +115,19 @@ fun HomeScreen(
     ) { padding ->
         if (tab != 1) {
             val wishlist = tab == 2
-            val visible = beans.filter {
-                it.wishlist == wishlist && (wishlist || showArchived || !it.archived) && (q.isEmpty() || it.matches(q))
+            val visible = remember(beans, wishlist, showArchived, q) {
+                beans.filter {
+                    it.wishlist == wishlist && (wishlist || showArchived || !it.archived) && (q.isEmpty() || it.matches(q))
+                }
             }
-            val alerts = if (wishlist || q.isNotEmpty()) emptyList() else {
-                beans.map { it to it.alerts(usedByBean[it.id] ?: 0.0) }.filter { it.second.isNotEmpty() }
+            val alerts = remember(beans, usedByBean, wishlist, q) {
+                if (wishlist || q.isNotEmpty()) emptyList() else {
+                    beans.map { it to it.alerts(usedByBean[it.id] ?: 0.0) }.filter { it.second.isNotEmpty() }
+                }
             }
-            val groups = visible.groupBy { it.roaster.ifBlank { "Torréfacteur inconnu" } }.toSortedMap(String.CASE_INSENSITIVE_ORDER)
+            val groups = remember(visible) {
+                visible.groupBy { it.roaster.ifBlank { "Torréfacteur inconnu" } }.toSortedMap(String.CASE_INSENSITIVE_ORDER)
+            }
             LazyColumn(
                 Modifier
                     .fillMaxSize()
@@ -135,14 +146,16 @@ fun HomeScreen(
                     }
                 }
                 if (alerts.isNotEmpty()) {
-                    item(key = "alerts") {
+                    item(key = "alerts", contentType = "alerts") {
                         Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
                             WhiteCard {
                                 alerts.forEach { (bean, messages) ->
                                     Column(
                                         Modifier
                                             .fillMaxWidth()
-                                            .clickable { onOpenBean(bean.id) },
+                                            .clickable { onOpenBean(bean.id) }
+                                            .heightIn(min = 48.dp),
+                                        verticalArrangement = Arrangement.Center,
                                     ) {
                                         Text(bean.name, style = MaterialTheme.typography.titleSmall)
                                         Text(messages.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = Brand.Terracotta)
@@ -153,19 +166,21 @@ fun HomeScreen(
                     }
                 }
                 groups.forEach { (roaster, list) ->
-                    item(key = "h_$roaster") {
+                    item(key = "h_$roaster", contentType = "header") {
                         Text(
                             roaster,
-                            Modifier.padding(start = 20.dp, top = 16.dp, bottom = 10.dp),
+                            Modifier
+                                .padding(start = 20.dp, top = 16.dp, bottom = 10.dp)
+                                .semantics { heading() },
                             style = MaterialTheme.typography.titleMedium,
                         )
                     }
-                    item(key = "r_$roaster") {
+                    item(key = "r_$roaster", contentType = "row") {
                         LazyRow(
                             contentPadding = PaddingValues(horizontal = 16.dp),
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            items(list, key = { it.id }) { bean ->
+                            items(list, key = { it.id }, contentType = { "bean" }) { bean ->
                                 BeanCard(
                                     bean = bean,
                                     usedG = usedByBean[bean.id] ?: 0.0,
@@ -189,7 +204,7 @@ fun HomeScreen(
                 }
             }
         } else {
-            val visible = if (q.isEmpty()) brews else brews.filter { it.matches(q) }
+            val visible = remember(brews, q) { if (q.isEmpty()) brews else brews.filter { it.matches(q) } }
             LazyColumn(
                 Modifier
                     .fillMaxSize()
@@ -200,7 +215,7 @@ fun HomeScreen(
                 if (visible.isEmpty()) {
                     item { EmptyState(if (brews.isEmpty()) "Aucun shot pour l'instant. Appuie sur + pour commencer." else "Aucun résultat.") }
                 }
-                items(visible, key = { it.brew.id }) { item ->
+                items(visible, key = { it.brew.id }, contentType = { "brew" }) { item ->
                     BrewCard(
                         item = item,
                         method = item.brew.methodId?.let(methodsById::get),
@@ -238,21 +253,24 @@ private fun SearchField(value: String, onChange: (String) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Filled.Search, null, tint = Color.White.copy(alpha = 0.8f))
         Spacer(Modifier.width(12.dp))
-        Box {
-            if (value.isEmpty()) {
-                Text("Rechercher grains et brews", style = MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = 0.6f))
-            }
-            BasicTextField(
-                value = value,
-                onValueChange = onChange,
-                singleLine = true,
-                textStyle = MaterialTheme.typography.bodyLarge.copy(color = Color.White),
-                cursorBrush = SolidColor(Color.White),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(focus),
-            )
-        }
+        BasicTextField(
+            value = value,
+            onValueChange = onChange,
+            singleLine = true,
+            textStyle = MaterialTheme.typography.bodyLarge.copy(color = Color.White),
+            cursorBrush = SolidColor(Color.White),
+            modifier = Modifier
+                .fillMaxWidth()
+                .focusRequester(focus),
+            decorationBox = { innerTextField ->
+                Box {
+                    if (value.isEmpty()) {
+                        Text("Rechercher grains et shots", style = MaterialTheme.typography.bodyLarge, color = Color.White)
+                    }
+                    innerTextField()
+                }
+            },
+        )
     }
 }
 
@@ -267,7 +285,7 @@ private fun BeanCard(bean: Bean, usedG: Double, avgRating: Double?, onClick: () 
                 .width(272.dp)
                 .clip(CardShape)
                 .background(Brand.Card)
-                .combinedClickable(onClick = onClick, onLongClick = { menu = true })
+                .combinedClickable(onClick = onClick, onLongClickLabel = "Actions", onLongClick = { menu = true })
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(7.dp),
         ) {

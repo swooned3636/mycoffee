@@ -6,6 +6,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -24,6 +27,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -98,7 +106,7 @@ fun BrandHeader(
         Modifier
             .fillMaxWidth()
             .background(Brand.Header)
-            .statusBarsPadding()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
             .padding(bottom = 10.dp),
     ) {
         CompositionLocalProvider(LocalContentColor provides Color.White) {
@@ -122,14 +130,16 @@ fun BrandHeader(
                         title,
                         Modifier
                             .align(Alignment.CenterStart)
-                            .padding(start = 20.dp),
+                            .padding(start = 20.dp)
+                            .semantics { heading() },
                         style = MaterialTheme.typography.headlineLarge,
                     )
                     else -> Text(
                         title,
                         Modifier
                             .align(Alignment.Center)
-                            .padding(horizontal = 104.dp),
+                            .padding(horizontal = 104.dp)
+                            .semantics { heading() },
                         style = MaterialTheme.typography.titleLarge,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -154,7 +164,8 @@ fun SegmentedTabs(options: List<String>, selected: Int, onSelect: (Int) -> Unit)
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 16.dp)
+            .selectableGroup(),
     ) {
         options.forEachIndexed { i, label ->
             val isSelected = i == selected
@@ -163,7 +174,8 @@ fun SegmentedTabs(options: List<String>, selected: Int, onSelect: (Int) -> Unit)
                     .weight(1f)
                     .clip(RoundedCornerShape(50))
                     .background(if (isSelected) Brand.Pill else Color.Transparent)
-                    .clickable { onSelect(i) }
+                    .selectable(isSelected, role = Role.Tab) { onSelect(i) }
+                    .heightIn(min = 48.dp)
                     .padding(vertical = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
@@ -184,7 +196,7 @@ fun BrandFab(onClick: () -> Unit, description: String) {
         onClick = onClick,
         shape = CircleShape,
         containerColor = Brand.Terracotta,
-        contentColor = Color.White,
+        contentColor = Brand.OnTerracotta,
     ) { Icon(Icons.Filled.Add, description) }
 }
 
@@ -198,6 +210,8 @@ fun BrandScaffold(
         topBar = header,
         floatingActionButton = fab,
         containerColor = Brand.Background,
+        // Includes the keyboard: edge-to-edge windows are not resized for it.
+        contentWindowInsets = WindowInsets.safeDrawing,
         content = content,
     )
 }
@@ -242,7 +256,9 @@ fun WhiteCard(
 fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
-        modifier.padding(top = 10.dp, start = 2.dp),
+        modifier
+            .padding(top = 10.dp, start = 2.dp)
+            .semantics { heading() },
         style = MaterialTheme.typography.titleMedium,
         color = Brand.Text,
     )
@@ -250,7 +266,7 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
 
 @Composable
 fun LabeledValue(label: String, value: String?, modifier: Modifier = Modifier) {
-    Column(modifier) {
+    Column(modifier.semantics(mergeDescendants = true) {}) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = Brand.Label)
         Text(value?.takeIf { it.isNotBlank() } ?: "–", style = MaterialTheme.typography.bodyMedium.copy(fontSize = 16.sp), color = Brand.Text)
     }
@@ -304,27 +320,31 @@ fun TileField(
     keyboardType: KeyboardType = KeyboardType.Text,
     singleLine: Boolean = true,
 ) {
-    Tile(modifier) {
-        if (value.isNotEmpty()) Text(label, style = MaterialTheme.typography.bodySmall, color = Brand.Label)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) {
-                if (value.isEmpty()) Text(label, style = MaterialTheme.typography.bodyLarge, color = Brand.Label)
-                BasicTextField(
-                    value = value,
-                    onValueChange = onValueChange,
-                    modifier = Modifier.fillMaxWidth(),
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = Brand.Text),
-                    singleLine = singleLine,
-                    minLines = if (singleLine) 1 else 3,
-                    keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-                    cursorBrush = SolidColor(Brand.Terracotta),
-                )
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier,
+        textStyle = MaterialTheme.typography.bodyLarge.copy(color = Brand.Text),
+        singleLine = singleLine,
+        minLines = if (singleLine) 1 else 3,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+        cursorBrush = SolidColor(Brand.Terracotta),
+        // The whole tile is the field: tapping the label focuses it and TalkBack reads the label with the value.
+        decorationBox = { innerTextField ->
+            Tile(Modifier.fillMaxWidth()) {
+                if (value.isNotEmpty()) Text(label, style = MaterialTheme.typography.bodySmall, color = Brand.Label)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f), propagateMinConstraints = true) {
+                        if (value.isEmpty()) Text(label, style = MaterialTheme.typography.bodyLarge, color = Brand.Label)
+                        innerTextField()
+                    }
+                    if (suffix != null && value.isNotEmpty()) {
+                        Text(suffix, style = MaterialTheme.typography.bodyLarge, color = Brand.Label)
+                    }
+                }
             }
-            if (suffix != null && value.isNotEmpty()) {
-                Text(suffix, style = MaterialTheme.typography.bodyLarge, color = Brand.Label)
-            }
-        }
-    }
+        },
+    )
 }
 
 @Composable
@@ -406,13 +426,15 @@ fun SwitchTile(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
             .fillMaxWidth()
             .clip(TileShape)
             .background(Brand.Card)
+            .toggleable(checked, role = Role.Switch, onValueChange = onChange)
+            .heightIn(min = 60.dp)
             .padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
         Switch(
             checked = checked,
-            onCheckedChange = onChange,
+            onCheckedChange = null,
             colors = SwitchDefaults.colors(checkedTrackColor = Brand.Terracotta),
         )
     }
@@ -463,13 +485,17 @@ fun LabeledSlider(label: String, value: Int, max: Int, onChange: (Int) -> Unit) 
         Slider(
             value = value.toFloat(),
             onValueChange = { onChange(it.roundToInt()) },
+            modifier = Modifier.semantics {
+                contentDescription = label
+                stateDescription = "$value sur $max"
+            },
             valueRange = 0f..max.toFloat(),
             steps = max - 1,
             colors = SliderDefaults.colors(
                 thumbColor = Brand.Terracotta,
                 activeTrackColor = Brand.Terracotta,
                 inactiveTrackColor = Brand.Background,
-                activeTickColor = Color.White.copy(alpha = 0.6f),
+                activeTickColor = Brand.OnTerracotta.copy(alpha = 0.6f),
                 inactiveTickColor = Brand.Label.copy(alpha = 0.5f),
             ),
         )

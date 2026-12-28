@@ -52,7 +52,7 @@ fun BrewCard(
                 .fillMaxWidth()
                 .clip(CardShape)
                 .background(Brand.Card)
-                .combinedClickable(onClick = onClick, onLongClick = { if (actions.isNotEmpty()) menu = true })
+                .combinedClickable(onClick = onClick, onLongClickLabel = "Actions", onLongClick = { if (actions.isNotEmpty()) menu = true })
                 .padding(16.dp),
         ) {
             if (showBean) {
@@ -74,14 +74,14 @@ fun BrewCard(
                 }
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Metric(Icons.Outlined.Scale, brew.doseG?.let { "${it.fmt()} g" })
-                    Metric(Icons.Outlined.LocalCafe, (brew.yieldG ?: brew.waterG)?.let { "${it.fmt()} g" })
-                    Metric(Icons.Outlined.Percent, brew.ratio()?.let { "1:${it.fmt()}" })
+                    Metric(Icons.Outlined.Scale, "Dose", brew.doseG?.let { "${it.fmt()} g" })
+                    Metric(Icons.Outlined.LocalCafe, "Rendement", (brew.yieldG ?: brew.waterG)?.let { "${it.fmt()} g" })
+                    Metric(Icons.Outlined.Percent, "Ratio", brew.ratio()?.let { "1:${it.fmt()}" })
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Metric(Icons.Outlined.Timer, brew.timeSec?.fmtShot())
-                    Metric(Icons.Outlined.Thermostat, brew.tempC?.let { "${it.fmt()} °C" })
-                    Metric(Icons.Outlined.Speed, brew.pressureBar?.let { "${it.fmt()} bar" })
+                    Metric(Icons.Outlined.Timer, "Temps", brew.timeSec?.fmtShot())
+                    Metric(Icons.Outlined.Thermostat, "Température", brew.tempC?.let { "${it.fmt()} °C" })
+                    Metric(Icons.Outlined.Speed, "Pression", brew.pressureBar?.let { "${it.fmt()} bar" })
                 }
                 RadarChart(brew.tasting(), Modifier.size(86.dp))
             }
@@ -116,9 +116,9 @@ fun ActionItem(action: CardAction, close: () -> Unit) {
 }
 
 @Composable
-private fun Metric(icon: ImageVector, value: String?) {
+private fun Metric(icon: ImageVector, label: String, value: String?) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, null, Modifier.size(17.dp), tint = Brand.Text)
+        Icon(icon, label, Modifier.size(17.dp), tint = Brand.Text)
         Spacer(Modifier.width(5.dp))
         Text(value ?: "-", style = MaterialTheme.typography.bodyMedium, maxLines = 1)
     }

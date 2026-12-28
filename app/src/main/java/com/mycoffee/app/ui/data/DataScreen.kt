@@ -35,10 +35,11 @@ import com.mycoffee.app.export.restoreBackup
 import com.mycoffee.app.export.writePdf
 import com.mycoffee.app.ui.*
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import com.mycoffee.app.ui.theme.AppSettings
 import com.mycoffee.app.ui.theme.Brand
 import com.mycoffee.app.ui.theme.ThemeMode
@@ -110,7 +111,7 @@ fun DataScreen() {
 
             SectionTitle("Apparence")
             WhiteCard {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ThemeMode.entries.forEach { mode ->
                         val selected = AppSettings.themeMode == mode
                         Box(
@@ -118,14 +119,15 @@ fun DataScreen() {
                                 .weight(1f)
                                 .clip(RoundedCornerShape(50))
                                 .background(if (selected) Brand.Terracotta else Brand.Background)
-                                .clickable { AppSettings.updateTheme(mode) }
+                                .selectable(selected, role = Role.RadioButton) { AppSettings.updateTheme(mode) }
+                                .heightIn(min = 48.dp)
                                 .padding(vertical = 10.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
                                 mode.label,
                                 style = MaterialTheme.typography.labelLarge,
-                                color = if (selected) Color.White else Brand.Text,
+                                color = if (selected) Brand.OnTerracotta else Brand.Text,
                             )
                         }
                     }
