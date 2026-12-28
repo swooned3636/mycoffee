@@ -17,14 +17,11 @@ Stack : Kotlin · Jetpack Compose (Material 3) · Room · Navigation Compose. 10
 
 ## Phase 2 — Confort
 - ✅ Radar de dégustation (Canvas)
-- Choix de la date/heure d'un brew
-- Ratio cible de la méthode → calcule l'eau à partir de la dose
+- ✅ Photos du sac / de la tasse
 - Blends (composants + pourcentages)
-- Photos du sac / de la tasse
-- Autocomplétion torréfacteur / pays / process depuis l'historique
+- Ratio cible de la méthode → calcule l'eau à partir de la dose (filtre, peu utile depuis le passage à l'espresso)
 
 ## Phase 3 — Recherche & stats
-- Filtres combinés (grain, torréfacteur, méthode, moulin, note, période)
 - ✅ Graphiques : note dans le temps, réglage moulin vs note, conso de grains
 - ✅ Comparaison côte à côte de 2 shots
 
@@ -37,8 +34,7 @@ Stack : Kotlin · Jetpack Compose (Material 3) · Room · Navigation Compose. 10
 
 ## Phase 5 — Bonus
 - ✅ Widget écran d'accueil « nouveau shot »
-- Scan d'étiquette (ML Kit OCR) pour pré-remplir un grain
-- Balance Bluetooth (Acaia, etc.)
+- ✅ Scan d'étiquette (ML Kit OCR) pour pré-remplir un grain
 
 ## Espresso ✅
 - Shots : dose (in) → rendement (out), temps, ratio, préinfusion, température, pression, profil de pression, TDS/EY
@@ -56,3 +52,34 @@ Stack : Kotlin · Jetpack Compose (Material 3) · Room · Navigation Compose. 10
 - Alertes dans l'onglet Grains : trop frais (< 7 j), à finir (> 45 j), stock bas (< 3 shots), sac vide
 - Profils d'eau (type de matériel « Eau », GH / KH)
 - Liste « À essayer »
+- Contrastes 4,5:1 vérifiés par un test, libellés TalkBack, zones à toucher de 48 dp, clavier et encoches gérés
+
+## À faire
+
+Ordre conseillé : protéger les données (1 à 4), puis les petits gains de chaque jour (5 à 7).
+
+### Protéger les données
+1. Formulaires : confirmer avant de quitter une saisie non enregistrée, garder le brouillon si Android ferme l'app
+2. Restauration : sauvegarde automatique juste avant de tout remplacer
+3. Choix de la date et de l'heure d'un shot
+4. Tests des migrations de la base et de la restauration
+
+### Au quotidien
+5. Racheter un café : dupliquer un sac avec sa recette cible
+6. Chrono : vibrer à l'entrée dans la cible et à son dépassement
+7. « Utiliser comme recette cible » depuis un shot réussi
+8. Autocomplétion torréfacteur / pays / process / variété depuis l'historique
+9. Filtres des shots combinés (café, torréfacteur, moulin, note, période)
+10. Stock réel : corriger le poids restant, compter la mouture purgée
+11. Congélation : mettre en pause l'âge du café congelé
+
+### Réglage et analyse
+12. Assistant : proposer un réglage de moulin chiffré à partir des shots passés
+13. Stats : coût par shot, note selon l'âge du café, note selon l'eau
+14. Entretien : rappels de détartrage, joint et meules selon le nombre de shots
+15. Balance Bluetooth (Acaia, etc.) : poids et temps enregistrés tout seuls
+
+### Technique
+16. Version release : signature, R8, `versionCode` à augmenter
+17. CI GitHub : build et tests à chaque push
+18. Sauvegarde Google : exclure les photos (limite de 25 Mo)
