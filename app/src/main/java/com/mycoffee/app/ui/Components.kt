@@ -49,6 +49,7 @@ import com.mycoffee.app.ui.theme.Brand
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.LocalTime
 import kotlin.math.roundToInt
 
 private const val DAY_MS = 86_400_000L
@@ -398,12 +399,26 @@ private fun ValueTileClickable(label: String, value: String?, modifier: Modifier
     }
 }
 
+/** Date picker tile. A [required] date cannot be cleared; days after [max] cannot be picked. */
 @Composable
-fun DateTile(label: String, date: LocalDate?, onChange: (LocalDate?) -> Unit, modifier: Modifier = Modifier.fillMaxWidth()) {
+fun DateTile(
+    label: String,
+    date: LocalDate?,
+    onChange: (LocalDate?) -> Unit,
+    modifier: Modifier = Modifier.fillMaxWidth(),
+    required: Boolean = false,
+    max: LocalDate = LocalDate.MAX,
+) {
     var open by remember { mutableStateOf(false) }
     ValueTileClickable(label, date?.format(), modifier) { open = true }
     if (open) {
-        val state = rememberDatePickerState(initialSelectedDateMillis = date?.let { it.toEpochDay() * DAY_MS })
+        val state = rememberDatePickerState(
+            initialSelectedDateMillis = date?.let { it.toEpochDay() * DAY_MS },
+            selectableDates = object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis / DAY_MS <= max.toEpochDay()
+                override fun isSelectableYear(year: Int) = year <= max.year
+            },
+        )
         DatePickerDialog(
             onDismissRequest = { open = false },
             confirmButton = {
@@ -413,9 +428,40 @@ fun DateTile(label: String, date: LocalDate?, onChange: (LocalDate?) -> Unit, mo
                 }) { Text("OK") }
             },
             dismissButton = {
-                TextButton(onClick = { onChange(null); open = false }) { Text("Effacer") }
+                if (required) {
+                    TextButton(onClick = { open = false }) { Text("Annuler") }
+                } else {
+                    TextButton(onClick = { onChange(null); open = false }) { Text("Effacer") }
+                }
             },
         ) { DatePicker(state) }
+    }
+}
+
+@Composable
+fun TimeTile(label: String, time: LocalTime, onChange: (LocalTime) -> Unit, modifier: Modifier = Modifier.fillMaxWidth()) {
+    var open by remember { mutableStateOf(false) }
+    ValueTileClickable(label, time.format(), modifier) { open = true }
+    if (open) {
+        val state = rememberTimePickerState(time.hour, time.minute, is24Hour = true)
+        AlertDialog(
+            onDismissRequest = { open = false },
+            containerColor = Brand.Card,
+            text = {
+                TimePicker(
+                    state,
+                    // The default dial has the dialog's own color and would not show.
+                    colors = TimePickerDefaults.colors(
+                        clockDialColor = Brand.Background,
+                        timeSelectorUnselectedContainerColor = Brand.Background,
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { onChange(LocalTime.of(state.hour, state.minute)); open = false }) { Text("OK") }
+            },
+            dismissButton = { TextButton(onClick = { open = false }) { Text("Annuler") } },
+        )
     }
 }
 
