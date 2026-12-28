@@ -19,6 +19,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mycoffee.app.data.*
 import com.mycoffee.app.ui.*
 import com.mycoffee.app.ui.theme.Brand
+import java.time.LocalDate
 import kotlin.math.abs
 
 /** Form state: numbers are kept as typed text and parsed on save. */
@@ -309,6 +310,25 @@ fun BrewEditScreen(id: Long?, copyFrom: Long?, beanId: Long?, onDone: () -> Unit
                 LabeledSlider("Note globale", d.rating, 10) { v -> vm.update { it.copy(rating = v) } }
             }
             TileField("Notes", d.notes, { v -> vm.update { it.copy(notes = v) } }, singleLine = false)
+
+            SectionTitle("Date")
+            TileRow {
+                val at = d.dateTime.toLocalDateTime()
+                DateTile(
+                    label = "Jour",
+                    date = at.toLocalDate(),
+                    onChange = { day -> day?.let { vm.update { it.copy(dateTime = it.dateTime.toLocalDateTime().with(day).toEpochMillis()) } } },
+                    modifier = Modifier.weight(1f),
+                    required = true,
+                    max = LocalDate.now(),
+                )
+                TimeTile(
+                    label = "Heure",
+                    time = at.toLocalTime(),
+                    onChange = { time -> vm.update { it.copy(dateTime = it.dateTime.toLocalDateTime().with(time).toEpochMillis()) } },
+                    modifier = Modifier.weight(1f),
+                )
+            }
 
             SectionTitle("Photos")
             PhotoEditor(
