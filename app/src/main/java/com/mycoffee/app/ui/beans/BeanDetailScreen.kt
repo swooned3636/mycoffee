@@ -10,6 +10,7 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Replay
+import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -58,7 +59,10 @@ fun BeanDetailScreen(
                     IconButton(onClick = onEdit) { Icon(Icons.Outlined.Edit, "Modifier") }
                     IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Plus") }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = Brand.Card) {
-                        listOf(
+                        listOfNotNull(
+                            CardAction("Acheté", Icons.Outlined.ShoppingBag) {
+                                bean?.let { scope.launch { db.beanDao().upsert(it.copy(wishlist = false)) } }
+                            }.takeIf { bean?.wishlist == true },
                             CardAction("Nouveau shot", Icons.Filled.Add, run = onNewBrew),
                             CardAction(if (bean?.archived == true) "Désarchiver" else "Archiver", Icons.Outlined.Inventory2) {
                                 bean?.let { scope.launch { db.beanDao().upsert(it.copy(archived = !it.archived)) } }
@@ -87,6 +91,11 @@ fun BeanDetailScreen(
                 0 -> item {
                     if (bean.photos.isNotEmpty()) {
                         PhotoGallery(bean.photos, 160.dp)
+                        Spacer(Modifier.height(12.dp))
+                    }
+                    val alerts = bean.alerts(used)
+                    if (alerts.isNotEmpty()) {
+                        WhiteCard { alerts.forEach { Text(it, style = MaterialTheme.typography.titleSmall, color = Brand.Terracotta) } }
                         Spacer(Modifier.height(12.dp))
                     }
                     WhiteCard {

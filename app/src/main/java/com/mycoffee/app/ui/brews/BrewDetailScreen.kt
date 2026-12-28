@@ -3,6 +3,7 @@ package com.mycoffee.app.ui.brews
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.automirrored.outlined.CompareArrows
 import androidx.compose.material.icons.outlined.CoffeeMaker
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
@@ -38,12 +39,14 @@ fun BrewDetailScreen(
     onBack: () -> Unit,
     onEdit: () -> Unit,
     onCopy: () -> Unit,
+    onCompare: () -> Unit,
     onOpenBean: (Long) -> Unit,
 ) {
     val db = appDb()
     val scope = rememberCoroutineScope()
     val item by rememberFlowState<BrewWithNames?>(null, id) { db.brewDao().observeWithNames(id) }
     val methods by rememberFlowState(emptyList()) { db.methodDao().observeAll() }
+    val beans by rememberFlowState(emptyList()) { db.beanDao().observeAll() }
     var menu by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -64,6 +67,7 @@ fun BrewDetailScreen(
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = Brand.Card) {
                 listOf(
                     CardAction("Refaire ce shot", Icons.Outlined.Replay, run = onCopy),
+                    CardAction("Comparer à un autre shot", Icons.AutoMirrored.Outlined.CompareArrows, run = onCompare),
                     CardAction("Partager (image)", Icons.Outlined.Share, run = share),
                     CardAction("Exporter en PDF", Icons.Outlined.PictureAsPdf) {
                         val date = item?.brew?.dateTime?.let { java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).toLocalDate() }
@@ -95,12 +99,13 @@ fun BrewDetailScreen(
             }
         }
 
-        if (current.grinderName != null || current.brewerName != null || current.basketName != null) {
+        if (current.grinderName != null || current.brewerName != null || current.basketName != null || current.waterName != null) {
             SectionTitle("Matériel")
             WhiteCard {
                 current.grinderName?.let { EquipmentLine(EquipmentType.GRINDER.icon(), it, brew.grindSetting) }
                 current.brewerName?.let { EquipmentLine(Icons.Outlined.CoffeeMaker, it, null) }
                 current.basketName?.let { EquipmentLine(EquipmentType.PORTAFILTER.icon(), it, null) }
+                current.waterName?.let { EquipmentLine(EquipmentType.WATER.icon(), it, null) }
             }
         }
 
@@ -125,6 +130,7 @@ fun BrewDetailScreen(
             ValueTile("TDS", brew.tds?.let { "${it.fmt(2)} %" }, Modifier.weight(1f))
             ValueTile("Extraction", brew.extractionYield()?.let { "${it.fmt()} %" }, Modifier.weight(1f))
         }
+        brew.dialInAdvice(beans.find { it.id == brew.beanId })?.let { AdviceCard("Prochain shot", it) }
         brew.waterG?.let { ValueTile("Eau (ancien brew filtre)", "${it.fmt()} g", Modifier.fillMaxWidth()) }
 
         SectionTitle("Dégustation")

@@ -33,7 +33,7 @@ class Converters {
 
 @Database(
     entities = [Bean::class, Equipment::class, BrewMethod::class, Brew::class],
-    version = 5,
+    version = 6,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -76,9 +76,18 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE beans ADD COLUMN wishlist INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE equipment ADD COLUMN waterGh REAL")
+                db.execSQL("ALTER TABLE equipment ADD COLUMN waterKh REAL")
+                db.execSQL("ALTER TABLE brews ADD COLUMN waterId INTEGER")
+            }
+        }
+
         fun build(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "mycoffee.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                 .build()
     }
 }

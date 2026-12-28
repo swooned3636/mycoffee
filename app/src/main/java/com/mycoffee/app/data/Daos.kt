@@ -93,13 +93,15 @@ private const val BREW_WITH_NAMES = """
     SELECT brews.*, beans.name AS beanName, beans.roaster AS roaster, methods.name AS methodName,
            TRIM(grinder.brand || ' ' || grinder.name) AS grinderName,
            TRIM(brewer.brand || ' ' || brewer.name) AS brewerName,
-           TRIM(basket.brand || ' ' || basket.name) AS basketName
+           TRIM(basket.brand || ' ' || basket.name) AS basketName,
+           TRIM(water.brand || ' ' || water.name) AS waterName
     FROM brews
     LEFT JOIN beans ON beans.id = brews.beanId
     LEFT JOIN methods ON methods.id = brews.methodId
     LEFT JOIN equipment AS grinder ON grinder.id = brews.grinderId
     LEFT JOIN equipment AS brewer ON brewer.id = brews.brewerId
     LEFT JOIN equipment AS basket ON basket.id = brews.basketId
+    LEFT JOIN equipment AS water ON water.id = brews.waterId
 """
 
 @Dao

@@ -2,6 +2,7 @@ package com.mycoffee.app.ui.home
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -16,8 +17,10 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.automirrored.outlined.CompareArrows
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Replay
+import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -46,11 +49,12 @@ import kotlinx.coroutines.launch
 fun HomeScreen(
     onOpenBean: (Long) -> Unit,
     onEditBean: (Long) -> Unit,
-    onNewBean: () -> Unit,
+    onNewBean: (wishlist: Boolean) -> Unit,
     onOpenBrew: (Long) -> Unit,
     onNewBrew: (beanId: Long?) -> Unit,
     onCopyBrew: (Long) -> Unit,
     onCompareProfiles: () -> Unit,
+    onStats: () -> Unit,
 ) {
     val db = appDb()
     val scope = rememberCoroutineScope()
@@ -89,7 +93,8 @@ fun HomeScreen(
                                 "Afficher les sacs archivés",
                             )
                         }
-                    } else if (!searching) {
+                    } else if (tab == 1 && !searching) {
+                        IconButton(onClick = onStats) { Icon(Icons.Outlined.Insights, "Statistiques") }
                         IconButton(onClick = onCompareProfiles) {
                             Icon(Icons.AutoMirrored.Outlined.CompareArrows, "Comparer les profils de pression")
                         }
@@ -98,13 +103,19 @@ fun HomeScreen(
                         Icon(if (searching) Icons.Filled.Close else Icons.Filled.Search, "Rechercher")
                     }
                 },
-                bottom = { SegmentedTabs(listOf("Grains", "Shots"), tab) { tab = it } },
+                bottom = { SegmentedTabs(listOf("Grains", "Shots", "À essayer"), tab) { tab = it } },
             )
         },
-        fab = { BrandFab(onClick = { if (tab == 0) onNewBean() else onNewBrew(null) }, "Ajouter") },
+        fab = { BrandFab(onClick = { if (tab == 1) onNewBrew(null) else onNewBean(tab == 2) }, "Ajouter") },
     ) { padding ->
-        if (tab == 0) {
-            val visible = beans.filter { (showArchived || !it.archived) && (q.isEmpty() || it.matches(q)) }
+        if (tab != 1) {
+            val wishlist = tab == 2
+            val visible = beans.filter {
+                it.wishlist == wishlist && (wishlist || showArchived || !it.archived) && (q.isEmpty() || it.matches(q))
+            }
+            val alerts = if (wishlist || q.isNotEmpty()) emptyList() else {
+                beans.map { it to it.alerts(usedByBean[it.id] ?: 0.0) }.filter { it.second.isNotEmpty() }
+            }
             val groups = visible.groupBy { it.roaster.ifBlank { "Torréfacteur inconnu" } }.toSortedMap(String.CASE_INSENSITIVE_ORDER)
             LazyColumn(
                 Modifier
@@ -113,7 +124,33 @@ fun HomeScreen(
                 contentPadding = PaddingValues(top = 4.dp, bottom = 96.dp),
             ) {
                 if (visible.isEmpty()) {
-                    item { EmptyState(if (beans.isEmpty()) "Aucun grain. Ajoute ton premier sac avec +." else "Aucun résultat.") }
+                    item {
+                        EmptyState(
+                            when {
+                                q.isNotEmpty() -> "Aucun résultat."
+                                wishlist -> "Aucun café à essayer. Note le prochain avec +."
+                                else -> "Aucun grain. Ajoute un sac avec +."
+                            },
+                        )
+                    }
+                }
+                if (alerts.isNotEmpty()) {
+                    item(key = "alerts") {
+                        Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
+                            WhiteCard {
+                                alerts.forEach { (bean, messages) ->
+                                    Column(
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .clickable { onOpenBean(bean.id) },
+                                    ) {
+                                        Text(bean.name, style = MaterialTheme.typography.titleSmall)
+                                        Text(messages.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = Brand.Terracotta)
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
                 groups.forEach { (roaster, list) ->
                     item(key = "h_$roaster") {
@@ -134,7 +171,10 @@ fun HomeScreen(
                                     usedG = usedByBean[bean.id] ?: 0.0,
                                     avgRating = ratingByBean[bean.id],
                                     onClick = { onOpenBean(bean.id) },
-                                    actions = listOf(
+                                    actions = listOfNotNull(
+                                        CardAction("Acheté", Icons.Outlined.ShoppingBag) {
+                                            scope.launch { db.beanDao().upsert(bean.copy(wishlist = false)) }
+                                        }.takeIf { bean.wishlist },
                                         CardAction("Nouveau shot", Icons.Filled.Add) { onNewBrew(bean.id) },
                                         CardAction("Modifier", Icons.Outlined.Edit) { onEditBean(bean.id) },
                                         CardAction(if (bean.archived) "Désarchiver" else "Archiver", Icons.Outlined.Inventory2) {

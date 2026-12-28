@@ -25,18 +25,18 @@ Stack : Kotlin · Jetpack Compose (Material 3) · Room · Navigation Compose. 10
 
 ## Phase 3 — Recherche & stats
 - Filtres combinés (grain, torréfacteur, méthode, moulin, note, période)
-- Graphiques : note dans le temps, réglage moulin vs note, conso de grains
-- Comparaison côte à côte de 2 brews
+- ✅ Graphiques : note dans le temps, réglage moulin vs note, conso de grains
+- ✅ Comparaison côte à côte de 2 shots
 
 ## Phase 4 — Données (= Premium d'iBrewCoffee, gratuit ici) ✅
 - ✅ Sauvegarde / restauration JSON complète (onglet Données)
 - ✅ Journal PDF (une page par brew) + fiche de dégustation vierge
 - ✅ Export CSV (séparateur « ; », BOM UTF-8 → Excel FR)
 - ✅ Partage d'un brew en image, export PDF d'un brew
-- Sauvegarde automatique périodique (WorkManager vers un dossier choisi)
+- ✅ Sauvegarde automatique hebdomadaire (WorkManager vers un dossier choisi, 5 dernières gardées)
 
 ## Phase 5 — Bonus
-- Widget écran d'accueil « nouveau brew »
+- ✅ Widget écran d'accueil « nouveau shot »
 - Scan d'étiquette (ML Kit OCR) pour pré-remplir un grain
 - Balance Bluetooth (Acaia, etc.)
 
@@ -51,7 +51,8 @@ Stack : Kotlin · Jetpack Compose (Material 3) · Room · Navigation Compose. 10
 - Mode sombre (Système / Clair / Sombre)
 - Scan d'étiquette (ML Kit hors ligne + analyseur testé)
 - Comparateur de profils de pression (moyennes de 2 profils côte à côte, filtre par café)
-
-## Idées restantes
-- Assistant de réglage (dial-in), minuteur de shot plein écran, stats & graphiques, alertes fraîcheur/stock,
-  comparaison de 2 shots, widget, profils d'eau, liste « à essayer », sauvegarde automatique
+- Assistant de réglage : un seul conseil à la fois (dose, rendement, temps, puis goût)
+- Minuteur de shot plein écran, avec fin de préinfusion et temps cible
+- Alertes dans l'onglet Grains : trop frais (< 7 j), à finir (> 45 j), stock bas (< 3 shots), sac vide
+- Profils d'eau (type de matériel « Eau », GH / KH)
+- Liste « À essayer »

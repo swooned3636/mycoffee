@@ -15,6 +15,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -31,6 +32,8 @@ import com.mycoffee.app.ui.beans.BeanEditScreen
 import com.mycoffee.app.ui.brews.BrewDetailScreen
 import com.mycoffee.app.ui.brews.BrewEditScreen
 import com.mycoffee.app.ui.brews.ProfileCompareScreen
+import com.mycoffee.app.ui.brews.ShotCompareScreen
+import com.mycoffee.app.ui.brews.StatsScreen
 import com.mycoffee.app.ui.equipment.EquipmentEditScreen
 import com.mycoffee.app.ui.equipment.EquipmentListScreen
 import com.mycoffee.app.ui.home.HomeScreen
@@ -41,15 +44,18 @@ private object Routes {
     const val EQUIPMENT = "equipment"
     const val DATA = "data"
     const val BEAN_DETAIL = "bean/{id}"
-    const val BEAN_EDIT = "bean_edit?id={id}"
+    const val BEAN_EDIT = "bean_edit?id={id}&wishlist={wishlist}"
     const val BREW_DETAIL = "brew/{id}"
     const val BREW_EDIT = "brew_edit?id={id}&copyFrom={copyFrom}&beanId={beanId}"
     const val PROFILE_COMPARE = "profile_compare"
+    const val SHOT_COMPARE = "shot_compare/{id}"
+    const val STATS = "stats"
     const val EQUIPMENT_EDIT = "equipment_edit?id={id}"
 
     fun beanDetail(id: Long) = "bean/$id"
-    fun beanEdit(id: Long? = null) = "bean_edit?id=${id ?: -1}"
+    fun beanEdit(id: Long? = null, wishlist: Boolean = false) = "bean_edit?id=${id ?: -1}&wishlist=$wishlist"
     fun brewDetail(id: Long) = "brew/$id"
+    fun shotCompare(id: Long) = "shot_compare/$id"
     fun brewEdit(id: Long? = null, copyFrom: Long? = null, beanId: Long? = null) =
         "brew_edit?id=${id ?: -1}&copyFrom=${copyFrom ?: -1}&beanId=${beanId ?: -1}"
     fun equipmentEdit(id: Long? = null) = "equipment_edit?id=${id ?: -1}"
@@ -70,7 +76,7 @@ private fun NavBackStackEntry.optLong(name: String): Long? =
     arguments?.getLong(name)?.takeIf { it >= 0 }
 
 @Composable
-fun AppNav() {
+fun AppNav(newShotRequests: Int) {
     val nav = rememberNavController()
     val backStack by nav.currentBackStackEntryAsState()
     val current = backStack?.destination?.route
@@ -117,14 +123,19 @@ fun AppNav() {
                 HomeScreen(
                     onOpenBean = { nav.navigate(Routes.beanDetail(it)) },
                     onEditBean = { nav.navigate(Routes.beanEdit(it)) },
-                    onNewBean = { nav.navigate(Routes.beanEdit()) },
+                    onNewBean = { wishlist -> nav.navigate(Routes.beanEdit(wishlist = wishlist)) },
                     onOpenBrew = { nav.navigate(Routes.brewDetail(it)) },
                     onNewBrew = { nav.navigate(Routes.brewEdit(beanId = it)) },
                     onCopyBrew = { nav.navigate(Routes.brewEdit(copyFrom = it)) },
                     onCompareProfiles = { nav.navigate(Routes.PROFILE_COMPARE) },
+                    onStats = { nav.navigate(Routes.STATS) },
                 )
             }
             composable(Routes.PROFILE_COMPARE) { ProfileCompareScreen(onBack = { nav.popBackStack() }) }
+            composable(Routes.STATS) { StatsScreen(onBack = { nav.popBackStack() }) }
+            composable(Routes.SHOT_COMPARE, listOf(longArg("id"))) { entry ->
+                ShotCompareScreen(id = entry.optLong("id") ?: return@composable, onBack = { nav.popBackStack() })
+            }
             composable(Routes.BEAN_DETAIL, listOf(longArg("id"))) { entry ->
                 val id = entry.optLong("id") ?: return@composable
                 BeanDetailScreen(
@@ -136,8 +147,15 @@ fun AppNav() {
                     onCopyBrew = { nav.navigate(Routes.brewEdit(copyFrom = it)) },
                 )
             }
-            composable(Routes.BEAN_EDIT, listOf(longArg("id"))) { entry ->
-                BeanEditScreen(id = entry.optLong("id"), onDone = { nav.popBackStack() })
+            composable(
+                Routes.BEAN_EDIT,
+                listOf(longArg("id"), navArgument("wishlist") { type = NavType.BoolType; defaultValue = false }),
+            ) { entry ->
+                BeanEditScreen(
+                    id = entry.optLong("id"),
+                    wishlist = entry.arguments?.getBoolean("wishlist") == true,
+                    onDone = { nav.popBackStack() },
+                )
             }
             composable(Routes.BREW_DETAIL, listOf(longArg("id"))) { entry ->
                 val id = entry.optLong("id") ?: return@composable
@@ -146,6 +164,7 @@ fun AppNav() {
                     onBack = { nav.popBackStack() },
                     onEdit = { nav.navigate(Routes.brewEdit(id = id)) },
                     onCopy = { nav.navigate(Routes.brewEdit(copyFrom = id)) },
+                    onCompare = { nav.navigate(Routes.shotCompare(id)) },
                     onOpenBean = { nav.navigate(Routes.beanDetail(it)) },
                 )
             }
@@ -167,6 +186,10 @@ fun AppNav() {
                 EquipmentEditScreen(id = entry.optLong("id"), onDone = { nav.popBackStack() })
             }
             composable(Routes.DATA) { DataScreen() }
+        }
+        // After NavHost, which sets the graph navigate() needs.
+        LaunchedEffect(newShotRequests) {
+            if (newShotRequests > 0) nav.navigate(Routes.brewEdit())
         }
     }
 }

@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">MyCoffee</string>
+    <string name="widget_new_shot">Nouveau shot</string>
+    <string name="widget_new_shot_button">+ Nouveau shot</string>
 </resources>

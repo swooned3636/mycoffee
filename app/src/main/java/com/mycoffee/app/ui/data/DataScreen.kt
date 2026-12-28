@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.mycoffee.app.export.AutoBackup
 import com.mycoffee.app.export.Sheet
 import com.mycoffee.app.export.exportBackup
 import com.mycoffee.app.export.exportCsv
@@ -86,6 +87,10 @@ fun DataScreen() {
     var pendingRestore by remember { mutableStateOf<Uri?>(null) }
     val pickBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { pendingRestore = it }
 
+    val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { folder ->
+        if (folder != null) AutoBackup.enable(context, folder)
+    }
+
     BrandScaffold(header = { BrandHeader("Données", large = true) }) { padding ->
         Column(
             Modifier
@@ -97,7 +102,7 @@ fun DataScreen() {
         ) {
             WhiteCard {
                 Row {
-                    LabeledValue("Grains", beans.size.toString(), Modifier.weight(1f))
+                    LabeledValue("Grains", beans.count { !it.wishlist }.toString(), Modifier.weight(1f))
                     LabeledValue("Shots", brews.size.toString(), Modifier.weight(1f))
                     LabeledValue("Matériel", equipment.size.toString(), Modifier.weight(1f))
                 }
@@ -147,6 +152,16 @@ fun DataScreen() {
             ActionRow(Icons.Outlined.Restore, "Restaurer une sauvegarde", "Remplace toutes les données actuelles") {
                 pickBackup.launch(arrayOf("application/zip", "application/json", "application/octet-stream", "*/*"))
             }
+            SwitchTile("Sauvegarde automatique", AutoBackup.enabled) { on ->
+                if (on) pickFolder.launch(null) else AutoBackup.disable(context)
+            }
+            Text(
+                if (AutoBackup.enabled) AutoBackup.status ?: "Première sauvegarde en cours…"
+                else "Chaque semaine dans un dossier de ton choix ; les 5 dernières sont gardées.",
+                Modifier.padding(horizontal = 4.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = Brand.Label,
+            )
             Text(
                 "Astuce : choisis Google Drive dans le sélecteur de fichiers pour garder ta sauvegarde en sécurité.",
                 Modifier.padding(horizontal = 4.dp),

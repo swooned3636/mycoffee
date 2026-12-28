@@ -56,6 +56,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.coil.compose)
     implementation(libs.androidx.exifinterface)
+    implementation(libs.androidx.work.runtime)
     implementation(libs.mlkit.text.recognition)
     testImplementation(libs.junit)
     debugImplementation(libs.androidx.ui.tooling)

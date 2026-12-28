@@ -50,6 +50,7 @@ data class Sheet(
     val grinderName: String?,
     val brewerName: String?,
     val basketName: String? = null,
+    val waterName: String? = null,
 ) {
     companion object {
         val Blank = Sheet(null, null, null, null, null, null)
@@ -70,6 +71,7 @@ suspend fun loadSheets(db: AppDatabase, brewIds: Set<Long>? = null): List<Sheet>
                 grinderName = it.grinderName,
                 brewerName = it.brewerName,
                 basketName = it.basketName,
+                waterName = it.waterName,
             )
         }
 }
@@ -230,6 +232,7 @@ class SheetPainter(private val context: Context) {
             s.grinderName?.let { g -> g + (b?.grindSetting?.takeIf { it.isNotBlank() }?.let { " — $it" } ?: "") },
             s.brewerName,
             s.basketName,
+            s.waterName,
         ).joinToString("\n")
         ry = field(c, "Profil de pression", b?.pressureProfile?.ifBlank { null }, rx, ry, rw)
         ry = field(c, "Matériel", gear, rx, ry, rw)

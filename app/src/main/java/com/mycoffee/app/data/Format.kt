@@ -52,10 +52,12 @@ fun Bean.targetLabel(): String? {
 
 val PressureProfiles = listOf("Plat (9 bar)", "Déclinant", "Montée progressive", "Blooming", "Turbo (basse pression)", "Lever / manuel", "Autre")
 
-/** "93 °C · 9 bar" for a machine's defaults, or null when none are set. */
+/** "93 °C · 9 bar" for a machine's defaults, "GH 80 · KH 40 mg/L" for a water, or null when none are set. */
 fun Equipment.defaultsLabel(): String? = listOfNotNull(
     defaultTempC?.let { "${it.fmt()} °C" },
     defaultPressureBar?.let { "${it.fmt()} bar" },
+    waterGh?.let { "GH ${it.fmt()} mg/L" },
+    waterKh?.let { "KH ${it.fmt()} mg/L" },
 ).joinToString(" · ").ifEmpty { null }
 
 fun String.toDoubleLenient(): Double? = trim().replace(',', '.').toDoubleOrNull()

@@ -52,7 +52,7 @@ fun EquipmentListScreen(onOpen: (Long) -> Unit, onNew: () -> Unit) {
             if (equipment.isNotEmpty()) {
                 item(key = "hint") {
                     Text(
-                        "★ = sélectionné par défaut dans les nouveaux shots (un moulin, une machine, un panier).",
+                        "★ = sélectionné par défaut dans les nouveaux shots (un moulin, une machine, un panier, une eau).",
                         Modifier.padding(horizontal = 4.dp),
                         style = MaterialTheme.typography.bodySmall,
                         color = Brand.Label,
@@ -94,16 +94,26 @@ fun EquipmentListScreen(onOpen: (Long) -> Unit, onNew: () -> Unit) {
 }
 
 /** Equipment being edited, with its numeric defaults kept as typed text. */
-data class EquipmentDraft(val equipment: Equipment, val temp: String = "", val pressure: String = "") {
+data class EquipmentDraft(
+    val equipment: Equipment,
+    val temp: String = "",
+    val pressure: String = "",
+    val gh: String = "",
+    val kh: String = "",
+) {
     fun toEquipment() = equipment.copy(
         name = equipment.name.trim(),
         brand = equipment.brand.trim(),
         defaultTempC = if (equipment.slot == EquipmentSlot.MACHINE) temp.toDoubleLenient() else null,
         defaultPressureBar = if (equipment.slot == EquipmentSlot.MACHINE) pressure.toDoubleLenient() else null,
+        waterGh = if (equipment.slot == EquipmentSlot.WATER) gh.toDoubleLenient() else null,
+        waterKh = if (equipment.slot == EquipmentSlot.WATER) kh.toDoubleLenient() else null,
     )
 
     companion object {
-        fun from(e: Equipment) = EquipmentDraft(e, e.defaultTempC.fmtOrEmpty(), e.defaultPressureBar.fmtOrEmpty())
+        fun from(e: Equipment) = EquipmentDraft(
+            e, e.defaultTempC.fmtOrEmpty(), e.defaultPressureBar.fmtOrEmpty(), e.waterGh.fmtOrEmpty(), e.waterKh.fmtOrEmpty(),
+        )
     }
 }
 
@@ -149,11 +159,20 @@ fun EquipmentEditScreen(id: Long?, onDone: () -> Unit) {
         TileField("Modèle", e.name, { v -> edit { it.copy(name = v) } })
         TileField("Notes", e.notes, { v -> edit { it.copy(notes = v) } }, singleLine = false)
 
+        if (e.slot == EquipmentSlot.WATER) {
+            SectionTitle("Minéralité (mg/L CaCO₃)")
+            TileRow {
+                NumberTile("Dureté (GH)", d.gh, { v -> vm.update { it.copy(gh = v) } }, Modifier.weight(1f))
+                NumberTile("Alcalinité (KH)", d.kh, { v -> vm.update { it.copy(kh = v) } }, Modifier.weight(1f))
+            }
+        }
+
         SectionTitle("Par défaut")
         SwitchTile(
             when (e.slot) {
                 EquipmentSlot.GRINDER -> "Moulin par défaut des nouveaux shots"
                 EquipmentSlot.BASKET -> "Panier par défaut des nouveaux shots"
+                EquipmentSlot.WATER -> "Eau par défaut des nouveaux shots"
                 EquipmentSlot.MACHINE -> "Machine par défaut des nouveaux shots"
             },
             e.isDefault,

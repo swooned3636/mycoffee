@@ -36,6 +36,7 @@ enum class EquipmentType(val label: String) {
     FILTER("Filtre"),
     SCALE("Balance"),
     KETTLE("Bouilloire"),
+    WATER("Eau"),
     OTHER("Autre"),
 }
 
@@ -76,6 +77,8 @@ data class Bean(
     val targetTimeMinSec: Int? = null,
     val targetTimeMaxSec: Int? = null,
     val targetTempC: Double? = null,
+    /** On the "to try" list: not bought yet, so kept out of the stock and of the shot form. */
+    val wishlist: Boolean = false,
 )
 
 @Serializable
@@ -91,13 +94,17 @@ data class Equipment(
     /** Filled into a brew when this machine / brewer is chosen. */
     val defaultTempC: Double? = null,
     val defaultPressureBar: Double? = null,
+    /** Water profiles only: general and carbonate hardness, in mg/L CaCO₃. */
+    val waterGh: Double? = null,
+    val waterKh: Double? = null,
 )
 
 /** Equipment slots of a shot; each slot has at most one default. */
 enum class EquipmentSlot(val types: List<EquipmentType>) {
     GRINDER(listOf(EquipmentType.GRINDER)),
     BASKET(listOf(EquipmentType.PORTAFILTER)),
-    MACHINE(EquipmentType.entries - EquipmentType.GRINDER - EquipmentType.PORTAFILTER),
+    WATER(listOf(EquipmentType.WATER)),
+    MACHINE(EquipmentType.entries - EquipmentType.GRINDER - EquipmentType.PORTAFILTER - EquipmentType.WATER),
 }
 
 val Equipment.slot: EquipmentSlot get() = EquipmentSlot.entries.first { type in it.types }
@@ -153,6 +160,8 @@ data class Brew(
     val preinfusionSec: Int? = null,
     val pressureProfile: String = "",
     val crema: Int = 0,
+    /** Water profile (an [Equipment] of type WATER). */
+    val waterId: Long? = null,
 )
 
 /** Brew joined with the display names of its related rows. */
@@ -164,9 +173,10 @@ data class BrewWithNames(
     val grinderName: String?,
     val brewerName: String?,
     val basketName: String?,
+    val waterName: String?,
 ) {
     fun matches(query: String): Boolean =
-        listOfNotNull(beanName, roaster, methodName, grinderName, brewerName, basketName, brew.notes, brew.pressureProfile)
+        listOfNotNull(beanName, roaster, methodName, grinderName, brewerName, basketName, waterName, brew.notes, brew.pressureProfile)
             .any { it.contains(query, ignoreCase = true) }
 }
 

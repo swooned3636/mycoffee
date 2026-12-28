@@ -36,6 +36,7 @@ data class BeanDraft(
     val flavorNotes: String = "",
     val notes: String = "",
     val archived: Boolean = false,
+    val wishlist: Boolean = false,
     val photos: List<String> = emptyList(),
     val targetDose: String = "",
     val targetYield: String = "",
@@ -61,6 +62,7 @@ data class BeanDraft(
         flavorNotes = flavorNotes.trim(),
         notes = notes.trim(),
         archived = archived,
+        wishlist = wishlist,
         photos = photos,
         targetDoseG = targetDose.toDoubleLenient(),
         targetYieldG = targetYield.toDoubleLenient(),
@@ -87,6 +89,7 @@ data class BeanDraft(
             flavorNotes = b.flavorNotes,
             notes = b.notes,
             archived = b.archived,
+            wishlist = b.wishlist,
             photos = b.photos,
             targetDose = b.targetDoseG.fmtOrEmpty(),
             targetYield = b.targetYieldG.fmtOrEmpty(),
@@ -98,11 +101,11 @@ data class BeanDraft(
 }
 
 @Composable
-fun BeanEditScreen(id: Long?, onDone: () -> Unit) {
+fun BeanEditScreen(id: Long?, wishlist: Boolean, onDone: () -> Unit) {
     val db = appDb()
     val vm = viewModel {
         EditViewModel(
-            initial = BeanDraft(),
+            initial = BeanDraft(wishlist = wishlist),
             load = { id?.let { db.beanDao().get(it) }?.let(BeanDraft::from) },
             persist = { draft -> db.beanDao().upsert(draft.toBean(id ?: 0)) },
         )
@@ -193,6 +196,7 @@ fun BeanEditScreen(id: Long?, onDone: () -> Unit) {
 
         SectionTitle("Notes")
         TileField("Notes perso", d.notes, { v -> vm.update { it.copy(notes = v) } }, singleLine = false)
+        SwitchTile("À essayer (pas encore acheté)", d.wishlist) { v -> vm.update { it.copy(wishlist = v) } }
         SwitchTile("Archivé (sac terminé)", d.archived) { v -> vm.update { it.copy(archived = v) } }
 
         BrandButton("Enregistrer", onClick = { vm.save(onDone) }, enabled = canSave)

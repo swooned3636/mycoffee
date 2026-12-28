@@ -95,7 +95,7 @@ suspend fun exportCsv(db: AppDatabase, out: OutputStream) {
     val beans = db.beanDao().getAll().associateBy { it.id }
     val dateFmt = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
     val header = listOf(
-        "Date", "Café", "Torréfacteur", "Pays", "Process", "Méthode", "Moulin", "Réglage", "Machine", "Panier",
+        "Date", "Café", "Torréfacteur", "Pays", "Process", "Méthode", "Moulin", "Réglage", "Machine", "Panier", "Profil d'eau",
         "Dose (g)", "Eau (g)", "Rendement (g)", "Température (°C)", "Pression (bar)", "Profil de pression", "Temps (s)", "Préinfusion (s)", "TDS (%)", "Ratio", "Extraction (%)",
         "Arôme", "Douceur", "Acidité", "Amertume", "Corps", "Crema", "Note /10", "Notes",
     )
@@ -105,7 +105,7 @@ suspend fun exportCsv(db: AppDatabase, out: OutputStream) {
         listOf(
             Instant.ofEpochMilli(b.dateTime).atZone(ZoneId.systemDefault()).format(dateFmt),
             item.beanName, item.roaster, bean?.country, bean?.process, item.methodName,
-            item.grinderName, b.grindSetting, item.brewerName, item.basketName,
+            item.grinderName, b.grindSetting, item.brewerName, item.basketName, item.waterName,
             b.doseG?.csv(), b.waterG?.csv(), b.yieldG?.csv(), b.tempC?.csv(), b.pressureBar?.csv(), b.pressureProfile, b.timeSec?.toString(), b.preinfusionSec?.toString(), b.tds?.csv(2),
             b.ratio()?.csv(2), b.extractionYield()?.csv(2),
             b.aroma.toString(), b.sweetness.toString(), b.acidity.toString(), b.bitterness.toString(), b.body.toString(), b.crema.toString(),

@@ -233,6 +233,7 @@ fun EquipmentType.icon(): ImageVector = when (this) {
     EquipmentType.FILTER -> Icons.Outlined.FilterAlt
     EquipmentType.SCALE -> Icons.Outlined.Scale
     EquipmentType.KETTLE -> Icons.Outlined.WaterDrop
+    EquipmentType.WATER -> Icons.Outlined.Opacity
     EquipmentType.OTHER -> Icons.Outlined.Category
 }
 

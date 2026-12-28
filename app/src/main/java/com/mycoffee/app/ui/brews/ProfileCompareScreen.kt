@@ -75,7 +75,7 @@ fun ProfileCompareScreen(onBack: () -> Unit) {
 }
 
 @Composable
-private fun CompareRow(label: String, a: String?, b: String?) {
+internal fun CompareRow(label: String, a: String?, b: String?) {
     Row(Modifier.fillMaxWidth()) {
         Text(label, Modifier.weight(1.2f), style = MaterialTheme.typography.bodyLarge, color = Brand.Label)
         listOf(a, b).forEach {
