@@ -59,7 +59,7 @@ Stack : Kotlin · Jetpack Compose (Material 3) · Room · Navigation Compose. 10
 Ordre conseillé : protéger les données (1 à 4), puis les petits gains de chaque jour (5 à 7).
 
 ### Protéger les données
-1. Formulaires : confirmer avant de quitter une saisie non enregistrée, garder le brouillon si Android ferme l'app
+1. ✅ Formulaires : confirmer avant de quitter une saisie non enregistrée, garder le brouillon si Android ferme l'app
 2. Restauration : sauvegarde automatique juste avant de tout remplacer
 3. ✅ Choix de la date et de l'heure d'un shot
 4. Tests des migrations de la base et de la restauration
