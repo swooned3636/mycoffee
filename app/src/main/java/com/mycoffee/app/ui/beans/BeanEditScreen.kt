@@ -11,14 +11,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mycoffee.app.data.*
 import com.mycoffee.app.ui.*
 import com.mycoffee.app.ui.theme.Brand
 import androidx.compose.material3.MaterialTheme
 import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
 import java.time.LocalDate
 
+@Serializable
 data class BeanDraft(
     val name: String = "",
     val roaster: String = "",
@@ -29,7 +32,7 @@ data class BeanDraft(
     val varietal: String = "",
     val process: String = "",
     val roastLevel: RoastLevel? = null,
-    val roastDate: LocalDate? = null,
+    @Serializable(with = LocalDateSerializer::class) val roastDate: LocalDate? = null,
     val weight: String = "",
     val price: String = "",
     val decaf: Boolean = false,
@@ -106,6 +109,8 @@ fun BeanEditScreen(id: Long?, wishlist: Boolean, onDone: () -> Unit) {
     val vm = viewModel {
         EditViewModel(
             initial = BeanDraft(wishlist = wishlist),
+            savedStateHandle = createSavedStateHandle(),
+            serializer = BeanDraft.serializer(),
             load = { id?.let { db.beanDao().get(it) }?.let(BeanDraft::from) },
             persist = { draft -> db.beanDao().upsert(draft.toBean(id ?: 0)) },
         )
@@ -113,10 +118,11 @@ fun BeanEditScreen(id: Long?, wishlist: Boolean, onDone: () -> Unit) {
     val d = vm.draft
     val canSave = d.name.isNotBlank()
     var scanResult by remember { mutableStateOf<Pair<Int, String>?>(null) }
+    val onBack = rememberDiscardGuard(dirty = vm.isDirty, onLeave = onDone)
 
     FormScaffold(
         title = if (id == null) "Nouveau grain" else "Modifier le grain",
-        onBack = onDone,
+        onBack = onBack,
         actions = {
             IconButton(onClick = { vm.save(onDone) }, enabled = canSave) { Icon(Icons.Filled.Check, "Enregistrer") }
         },

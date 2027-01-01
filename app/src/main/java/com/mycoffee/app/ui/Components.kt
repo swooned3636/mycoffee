@@ -2,6 +2,7 @@
 
 package com.mycoffee.app.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -21,6 +22,7 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -48,6 +51,8 @@ import com.mycoffee.app.data.format
 import com.mycoffee.app.ui.theme.Brand
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.json.Json
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlin.math.roundToInt
@@ -66,26 +71,75 @@ fun <T> rememberFlowState(initial: T, vararg keys: Any?, producer: () -> Flow<T>
     return flow.collectAsStateWithLifecycle(initial)
 }
 
-/** Holds an editable draft, loaded once, persisted on save. */
-class EditViewModel<D>(
+private const val KEY_DRAFT = "draft"
+private const val KEY_BASELINE = "baseline"
+
+private val draftJson = Json {
+    ignoreUnknownKeys = true
+    encodeDefaults = true
+}
+
+internal fun <D> encodeDraft(serializer: KSerializer<D>, value: D): String =
+    draftJson.encodeToString(serializer, value)
+
+internal fun <D> decodeDraft(serializer: KSerializer<D>, raw: String?): D? =
+    raw?.let { runCatching { draftJson.decodeFromString(serializer, it) }.getOrNull() }
+
+/**
+ * Holds an editable draft, loaded once, persisted on save.
+ * Keeps the edited draft and its baseline in [savedStateHandle] so edits and
+ * the unsaved-changes check survive Android killing the process.
+ */
+class EditViewModel<D : Any>(
     initial: D,
+    private val savedStateHandle: SavedStateHandle,
+    private val serializer: KSerializer<D>,
     load: suspend () -> D?,
     private val persist: suspend (D) -> Unit,
 ) : ViewModel() {
+    private var baseline by mutableStateOf(initial)
     var draft by mutableStateOf(initial)
         private set
+    private var touched = false
+
+    val isDirty: Boolean get() = draft != baseline
 
     init {
-        viewModelScope.launch { load()?.let { draft = it } }
+        val savedDraft = decodeDraft(serializer, savedStateHandle.get<String>(KEY_DRAFT))
+        val savedBaseline = decodeDraft(serializer, savedStateHandle.get<String>(KEY_BASELINE))
+        if (savedDraft != null) {
+            baseline = savedBaseline ?: savedDraft
+            draft = savedDraft
+            touched = true
+        } else {
+            viewModelScope.launch {
+                val loaded = load()
+                if (!touched) {
+                    val base = loaded ?: initial
+                    baseline = base
+                    draft = base
+                }
+            }
+        }
     }
 
     fun update(change: (D) -> D) {
-        draft = change(draft)
+        val next = change(draft)
+        if (!touched) {
+            touched = true
+            savedStateHandle[KEY_BASELINE] = encodeDraft(serializer, baseline)
+        }
+        if (next != draft) {
+            draft = next
+            savedStateHandle[KEY_DRAFT] = encodeDraft(serializer, next)
+        }
     }
 
     fun save(onDone: () -> Unit) {
         viewModelScope.launch {
             persist(draft)
+            savedStateHandle.remove<String>(KEY_DRAFT)
+            savedStateHandle.remove<String>(KEY_BASELINE)
             onDone()
         }
     }
@@ -573,4 +627,29 @@ fun ConfirmDeleteDialog(what: String, onConfirm: () -> Unit, onDismiss: () -> Un
         confirmButton = { TextButton(onClick = onConfirm) { Text("Supprimer", color = Brand.Danger) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } },
     )
+}
+
+/**
+ * Intercepts back navigation while [dirty] is true and asks before discarding changes.
+ * Returns the action to pass to the header back button.
+ */
+@Composable
+fun rememberDiscardGuard(dirty: Boolean, onLeave: () -> Unit, backEnabled: Boolean = true): () -> Unit {
+    var confirm by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = dirty && backEnabled) { confirm = true }
+    if (confirm) {
+        AlertDialog(
+            onDismissRequest = { confirm = false },
+            containerColor = Brand.Card,
+            title = { Text("Quitter sans enregistrer ?") },
+            text = { Text("Tes modifications seront perdues.") },
+            confirmButton = {
+                TextButton(onClick = { confirm = false; onLeave() }) {
+                    Text("Quitter", color = Brand.Danger)
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirm = false }) { Text("Rester") } },
+        )
+    }
+    return { if (dirty) confirm = true else onLeave() }
 }

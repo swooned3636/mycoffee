@@ -14,6 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mycoffee.app.data.Equipment
 import com.mycoffee.app.data.EquipmentType
@@ -29,6 +30,7 @@ import androidx.compose.material.icons.outlined.StarBorder
 import com.mycoffee.app.ui.*
 import com.mycoffee.app.ui.theme.Brand
 import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
 
 @Composable
 fun EquipmentListScreen(onOpen: (Long) -> Unit, onNew: () -> Unit) {
@@ -94,6 +96,7 @@ fun EquipmentListScreen(onOpen: (Long) -> Unit, onNew: () -> Unit) {
 }
 
 /** Equipment being edited, with its numeric defaults kept as typed text. */
+@Serializable
 data class EquipmentDraft(
     val equipment: Equipment,
     val temp: String = "",
@@ -124,6 +127,8 @@ fun EquipmentEditScreen(id: Long?, onDone: () -> Unit) {
     val vm = viewModel {
         EditViewModel(
             initial = EquipmentDraft(Equipment(type = EquipmentType.GRINDER, name = "")),
+            savedStateHandle = createSavedStateHandle(),
+            serializer = EquipmentDraft.serializer(),
             load = { id?.let { db.equipmentDao().get(it) }?.let(EquipmentDraft::from) },
             persist = { d -> db.saveEquipment(d.toEquipment()) },
         )
@@ -133,10 +138,11 @@ fun EquipmentEditScreen(id: Long?, onDone: () -> Unit) {
     fun edit(change: (Equipment) -> Equipment) = vm.update { it.copy(equipment = change(it.equipment)) }
     val canSave = e.name.isNotBlank() || e.brand.isNotBlank()
     var confirmDelete by remember { mutableStateOf(false) }
+    val onBack = rememberDiscardGuard(dirty = vm.isDirty, onLeave = onDone)
 
     FormScaffold(
         title = if (id == null) "Nouveau matériel" else "Matériel",
-        onBack = onDone,
+        onBack = onBack,
         actions = {
             if (id != null) {
                 IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Outlined.Delete, "Supprimer") }

@@ -15,14 +15,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mycoffee.app.data.*
 import com.mycoffee.app.ui.*
 import com.mycoffee.app.ui.theme.Brand
+import kotlinx.serialization.Serializable
 import java.time.LocalDate
 import kotlin.math.abs
 
 /** Form state: numbers are kept as typed text and parsed on save. */
+@Serializable
 data class BrewDraft(
     val dateTime: Long = System.currentTimeMillis(),
     val beanId: Long? = null,
@@ -158,6 +161,8 @@ fun BrewEditScreen(id: Long?, copyFrom: Long?, beanId: Long?, onDone: () -> Unit
     val vm = viewModel {
         EditViewModel(
             initial = BrewDraft(beanId = beanId),
+            savedStateHandle = createSavedStateHandle(),
+            serializer = BrewDraft.serializer(),
             load = {
                 val dao = db.brewDao()
                 val methods = db.methodDao().getAll()
@@ -189,11 +194,12 @@ fun BrewEditScreen(id: Long?, copyFrom: Long?, beanId: Long?, onDone: () -> Unit
     val shots by rememberFlowState(emptyList()) { db.brewDao().observeAll() }
 
     var timerOpen by rememberSaveable { mutableStateOf(false) }
+    val onBack = rememberDiscardGuard(dirty = vm.isDirty, onLeave = onDone, backEnabled = !timerOpen)
 
     Box {
         FormScaffold(
             title = if (id == null) "Nouveau shot" else "Modifier le shot",
-            onBack = onDone,
+            onBack = onBack,
             actions = { IconButton(onClick = { vm.save(onDone) }) { Icon(Icons.Filled.Check, "Enregistrer") } },
         ) {
             SectionTitle("Café")
